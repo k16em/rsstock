@@ -38,7 +38,7 @@ pub struct Settings {
     pub per_host_interval_ms: u64,
     #[serde(default = "default_timeout")]
     pub timeout_secs: u64,
-    /// Max entries processed per feed (newest first). `0` means no limit.
+    /// Max entries processed per feed (newest first). `1` through `MAX_ITEMS`.
     #[serde(default = "default_max_items")]
     pub max_items: usize,
     /// Optional contact (email / URL) advertised in the User-Agent comment so a
@@ -59,6 +59,16 @@ pub struct FeedConfig {
     #[serde(skip)]
     pub source: String,
 }
+
+/// Upper bounds for numeric settings (lower bounds are enforced inline in
+/// [`validate`]). They guard against typos / misconfiguration that would defeat
+/// polite crawling (many hosts at once, a disabled timeout, a DB flood).
+pub const MAX_CONCURRENCY: usize = 64;
+pub const MAX_PER_HOST_CONCURRENCY: usize = 16;
+pub const MAX_TIMEOUT_SECS: u64 = 300;
+pub const MAX_ITEMS: usize = 50;
+/// Upper bound for `list --limit`.
+pub const MAX_LIST_LIMIT: usize = 1000;
 
 fn default_concurrency() -> usize {
     8
@@ -248,17 +258,22 @@ fn validate(config: &Config) -> Result<()> {
     if config.feeds.is_empty() {
         bail!("no feeds configured: add a feed file with at least one [[feeds]] entry");
     }
-    if config.settings.concurrency == 0 {
-        bail!("settings.concurrency must be >= 1");
+    if config.settings.concurrency == 0 || config.settings.concurrency > MAX_CONCURRENCY {
+        bail!("settings.concurrency must be between 1 and {MAX_CONCURRENCY}");
     }
-    if config.settings.per_host_concurrency < 2 {
-        bail!("settings.per_host_concurrency must be >= 2");
+    if config.settings.per_host_concurrency < 2
+        || config.settings.per_host_concurrency > MAX_PER_HOST_CONCURRENCY
+    {
+        bail!("settings.per_host_concurrency must be between 2 and {MAX_PER_HOST_CONCURRENCY}");
     }
     if config.settings.per_host_interval_ms < 250 {
         bail!("settings.per_host_interval_ms must be >= 250");
     }
-    if config.settings.timeout_secs == 0 {
-        bail!("settings.timeout_secs must be >= 1");
+    if config.settings.timeout_secs == 0 || config.settings.timeout_secs > MAX_TIMEOUT_SECS {
+        bail!("settings.timeout_secs must be between 1 and {MAX_TIMEOUT_SECS}");
+    }
+    if config.settings.max_items == 0 || config.settings.max_items > MAX_ITEMS {
+        bail!("settings.max_items must be between 1 and {MAX_ITEMS}");
     }
 
     let mut seen = HashSet::new();
@@ -559,5 +574,48 @@ mod tests {
         let mut c = cfg(vec![feed("a", "https://a")]);
         c.settings.timeout_secs = 0;
         assert!(validate(&c).is_err());
+    }
+
+    #[test]
+    fn rejects_concurrency_above_cap() {
+        let mut c = cfg(vec![feed("a", "https://a")]);
+        c.settings.concurrency = MAX_CONCURRENCY + 1;
+        assert!(validate(&c).is_err());
+    }
+
+    #[test]
+    fn rejects_per_host_concurrency_above_cap() {
+        let mut c = cfg(vec![feed("a", "https://a")]);
+        c.settings.per_host_concurrency = MAX_PER_HOST_CONCURRENCY + 1;
+        assert!(validate(&c).is_err());
+    }
+
+    #[test]
+    fn rejects_timeout_above_cap() {
+        let mut c = cfg(vec![feed("a", "https://a")]);
+        c.settings.timeout_secs = MAX_TIMEOUT_SECS + 1;
+        assert!(validate(&c).is_err());
+    }
+
+    #[test]
+    fn rejects_max_items_out_of_range() {
+        for n in [0, MAX_ITEMS + 1] {
+            let mut c = cfg(vec![feed("a", "https://a")]);
+            c.settings.max_items = n;
+            assert!(
+                validate(&c).is_err(),
+                "max_items {n} is outside the accepted range 1..={MAX_ITEMS}"
+            );
+        }
+    }
+
+    #[test]
+    fn accepts_settings_at_the_caps() {
+        let mut c = cfg(vec![feed("a", "https://a")]);
+        c.settings.concurrency = MAX_CONCURRENCY;
+        c.settings.per_host_concurrency = MAX_PER_HOST_CONCURRENCY;
+        c.settings.timeout_secs = MAX_TIMEOUT_SECS;
+        c.settings.max_items = MAX_ITEMS;
+        assert!(validate(&c).is_ok());
     }
 }

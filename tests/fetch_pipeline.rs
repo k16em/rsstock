@@ -30,7 +30,7 @@ fn config_for(base: &str) -> Config {
             per_host_concurrency: 4,
             per_host_interval_ms: 0,
             timeout_secs: 30,
-            max_items: 0,
+            max_items: 20,
             user_contact: None,
         },
         feeds: vec![FeedConfig {
@@ -368,7 +368,7 @@ fn config_with(base: &str, feeds: &[(&str, &str)]) -> Config {
             per_host_concurrency: 4,
             per_host_interval_ms: 0,
             timeout_secs: 30,
-            max_items: 0,
+            max_items: 20,
             user_contact: None,
         },
         feeds: feeds
@@ -396,7 +396,7 @@ async fn fetch_only_processes_the_named_feed_file() {
             per_host_concurrency: 4,
             per_host_interval_ms: 0,
             timeout_secs: 30,
-            max_items: 0,
+            max_items: 20,
             user_contact: None,
         },
         feeds: vec![

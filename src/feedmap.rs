@@ -51,14 +51,14 @@ pub fn host_of(url: &str) -> Option<String> {
 
 /// Resolve the effective per-feed entry cap for a fetch run.
 ///
-/// A CLI `--max-items` value overrides `settings.max_items`. A resolved value
-/// of `0` means "no limit" and is returned as `None`; any positive value as
-/// `Some(n)`.
-pub fn effective_max_items(cli_override: Option<usize>, settings_max: usize) -> Option<usize> {
-    match cli_override.unwrap_or(settings_max) {
-        0 => None,
-        n => Some(n),
-    }
+/// A CLI `--max-items` value overrides `settings.max_items`. The result is
+/// always a positive cap, clamped to `1..=MAX_ITEMS`: the config file value is
+/// validated to that range at load time, and an out-of-range CLI override is
+/// clamped here (config never reaches [`crate::config::validate`]).
+pub fn effective_max_items(cli_override: Option<usize>, settings_max: usize) -> usize {
+    cli_override
+        .unwrap_or(settings_max)
+        .clamp(1, crate::config::MAX_ITEMS)
 }
 
 /// Compute the `fetch` exit code from feed counts.
@@ -168,21 +168,21 @@ mod tests {
 
     #[test]
     fn max_items_uses_settings_when_no_override() {
-        assert_eq!(effective_max_items(None, 50), Some(50));
+        assert_eq!(effective_max_items(None, 50), 50);
     }
 
     #[test]
     fn max_items_cli_override_wins() {
-        assert_eq!(effective_max_items(Some(10), 50), Some(10));
+        assert_eq!(effective_max_items(Some(10), 50), 10);
     }
 
     #[test]
-    fn max_items_zero_means_unlimited() {
-        assert_eq!(effective_max_items(None, 0), None);
+    fn max_items_clamps_out_of_range_override() {
+        assert_eq!(effective_max_items(Some(0), 50), 1, "0 clamps up to 1");
         assert_eq!(
-            effective_max_items(Some(0), 50),
-            None,
-            "override 0 disables the cap"
+            effective_max_items(Some(crate::config::MAX_ITEMS + 1), 50),
+            crate::config::MAX_ITEMS,
+            "an over-cap override clamps down to the cap"
         );
     }
 
