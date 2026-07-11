@@ -38,7 +38,7 @@ pub struct Settings {
     pub per_host_interval_ms: u64,
     #[serde(default = "default_timeout")]
     pub timeout_secs: u64,
-    /// Max entries processed per feed (newest first). `0` means no limit.
+    /// Max entries processed per feed (newest first). `1` through `MAX_ITEMS`.
     #[serde(default = "default_max_items")]
     pub max_items: usize,
     /// Optional contact (email / URL) advertised in the User-Agent comment so a
