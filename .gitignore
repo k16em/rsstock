@@ -1,0 +1,20 @@
+# Rust build artifacts
+/target
+
+# Backup files from rustfmt/rustc
+*.rs.bk
+
+# Editor / OS cruft
+.DS_Store
+*.swp
+
+# Personal subscription exports (privacy; see REVIEW.md #1)
+*.opml
+
+# Local databases from manual testing
+*.db
+*.db-wal
+*.db-shm
+
+# Machine-local Claude Code settings (per-user permissions, not shared)
+.claude/settings.local.json
