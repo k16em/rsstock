@@ -230,7 +230,7 @@ where
     let concurrency = args
         .concurrency
         .unwrap_or(config.settings.concurrency)
-        .max(1);
+        .clamp(1, crate::config::MAX_CONCURRENCY);
     let max_items = feedmap::effective_max_items(args.max_items, config.settings.max_items);
     let throttle = HostThrottle::new(
         config.settings.per_host_concurrency,
@@ -328,9 +328,7 @@ where
                 // Cap to the newest `max_items` entries before dedup so one long
                 // feed can't flood the DB with a backlog at once (fetching.md).
                 let mut entries = parsed.entries;
-                if let Some(n) = max_items {
-                    entries.truncate(n);
-                }
+                entries.truncate(max_items);
                 for mut entry in entries {
                     if existing.contains(&entry.guid) || !seen_in_batch.insert(entry.guid.clone()) {
                         skipped += 1;

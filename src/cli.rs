@@ -97,7 +97,7 @@ pub struct UpdateArgs {
     #[arg(long, value_name = "N")]
     pub concurrency: Option<usize>,
 
-    /// Override the per-feed entry cap (newest first; 0 = no limit).
+    /// Override the per-feed entry cap (newest first; clamped to 1..=50).
     #[arg(long, value_name = "N")]
     pub max_items: Option<usize>,
 }
@@ -108,7 +108,7 @@ pub struct ListArgs {
     #[arg(long, value_name = "NAME")]
     pub feed: Option<String>,
 
-    /// Maximum number of articles (0 = no limit).
+    /// Maximum number of articles (clamped to 1..=1000).
     #[arg(long, default_value_t = 20)]
     pub limit: usize,
 

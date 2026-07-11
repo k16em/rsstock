@@ -133,11 +133,13 @@ pub fn list(conn: &Connection, args: &ListArgs, feed_names: Option<&[String]>) -
         ListSort::Id => ArticleSort::Id,
         ListSort::Fetched => ArticleSort::Fetched,
     };
+    // A `list --limit` outside the range is clamped (config never validates it).
+    let limit = args.limit.clamp(1, crate::config::MAX_LIST_LIMIT);
     let items = db::list_articles(
         conn,
         feed_names,
         since.as_deref(),
-        args.limit,
+        limit,
         args.reverse,
         read_filter,
         sort,

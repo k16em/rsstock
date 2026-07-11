@@ -41,7 +41,7 @@ rsstock <COMMAND> [OPTIONS]
 |---|---|
 | `--feed <NAME>` | 指定した **feed ファイル**（ファイル名 = stem）の feed のみ取得（複数指定可）。無指定なら全 feed ファイルが対象 |
 | `--concurrency <N>` | 同時実行数を上書き（`settings.concurrency` より優先） |
-| `--max-items <N>` | 1 feed あたり処理するエントリ数の上限を上書き（`settings.max_items` より優先）。`0` で無制限 |
+| `--max-items <N>` | 1 feed あたり処理するエントリ数の上限を上書き（`settings.max_items` より優先）。1〜50 に丸める |
 
 - 進捗として、取得を開始した feed 名を **標準エラー** に出す（例: `updating: <NAME>`）。
   標準出力（サマリ）を汚さないため stderr に出し、`--quiet` で抑制する。
@@ -65,7 +65,7 @@ rsstock <COMMAND> [OPTIONS]
 | オプション | 既定 | 説明 |
 |---|---|---|
 | `--feed <NAME>` | 全 feed | 指定した **feed ファイル**（ファイル名 = stem）に属する feed の記事のみ表示。無指定なら全 feed |
-| `--limit <N>` | `20` | 最大件数。`0` で無制限 |
+| `--limit <N>` | `20` | 最大件数。1〜1000 に丸める |
 | `--since <DATE>` | なし | `YYYY-MM-DD` 以降に絞る（`published_at` 基準。無い記事は `fetched_at` で代替＝一覧の並び順と同じ基準） |
 | `--unread` | 全件 | 未読（`read = 0`）の記事のみに絞る |
 | `--read` | 全件 | 既読（`read = 1`）の記事のみに絞る（`--unread` と排他） |

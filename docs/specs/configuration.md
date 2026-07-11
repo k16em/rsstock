@@ -35,8 +35,8 @@
 concurrency   = 8     # feed 取得の同時実行数（既定: 8）
 per_host_concurrency = 2    # 同一ホストへの同時リクエスト上限（既定 = 下限: 2）
 per_host_interval_ms = 1000 # 同一ホストへのリクエスト最小間隔ミリ秒（既定: 1000、下限: 250）
-timeout_secs  = 30    # 1 リクエストのタイムアウト秒（既定: 30）
-max_items     = 20    # 1 feed あたり処理するエントリ数の上限（既定: 20、0 で無制限）
+timeout_secs  = 30    # 1 リクエストのタイムアウト秒（既定: 30、上限: 300）
+max_items     = 20    # 1 feed あたり処理するエントリ数の上限（既定: 20、1〜50）
 user_contact  = "you@example.com"  # 任意。UA の連絡先欄に入る（UA の他の部分は固定）
 ```
 
@@ -62,11 +62,11 @@ enabled = true                 # 任意。false でこの feed をスキップ�
 
 | キー | 型 | 必須 | 既定 | 説明 |
 |---|---|---|---|---|
-| `concurrency` | integer | 任意 | `8` | 同時に走らせる取得タスク数の上限（全体）。1 以上。上限は設けないが、大きな値は多数のホストへ同時に負荷をかけるため既定の 8〜16 程度を推奨。 |
-| `per_host_concurrency` | integer | 任意 | `2` | **同一ホスト**への同時リクエスト数の上限。**2 以上**（既定が下限）。`concurrency` に加えて適用し、1 サイトへ一気に叩いて 429 を招くのを防ぐ（[fetching.md](./fetching.md)）。 |
+| `concurrency` | integer | 任意 | `8` | 同時に走らせる取得タスク数の上限（全体）。**1〜64**。大きな値は多数のホストへ同時に負荷をかけるため既定の 8〜16 程度を推奨。 |
+| `per_host_concurrency` | integer | 任意 | `2` | **同一ホスト**への同時リクエスト数の上限。**2〜16**（既定が下限）。`concurrency` に加えて適用し、1 サイトへ一気に叩いて 429 を招くのを防ぐ（[fetching.md](./fetching.md)）。 |
 | `per_host_interval_ms` | integer | 任意 | `1000` | 同一ホストへの連続リクエストの最小間隔（ミリ秒）。既定 1000（≒ 1 req/s）。**250 以上**。 |
-| `timeout_secs` | integer | 任意 | `30` | HTTP リクエスト 1 件あたりのタイムアウト秒。 |
-| `max_items` | integer | 任意 | `20` | 1 feed あたり処理するエントリ数の上限（feed の先頭＝新しい方から数える）。`0` で無制限。サイトによって feed が長く、初回取得で大量の記事が入るのを抑える（[fetching.md](./fetching.md)）。 |
+| `timeout_secs` | integer | 任意 | `30` | HTTP リクエスト 1 件あたりのタイムアウト秒。**1〜300**。 |
+| `max_items` | integer | 任意 | `20` | 1 feed あたり処理するエントリ数の上限（feed の先頭＝新しい方から数える）。**1〜50**。サイトによって feed が長く、初回取得で大量の記事が入るのを抑える（[fetching.md](./fetching.md)）。 |
 | `user_contact` | string | 任意 | なし | User-Agent に載せる連絡先（メール / URL）。UA は `rsstock/<version> (app_repo:<プロジェクト URL>; user_contact:<連絡先>)` の固定形式で、ユーザーが変えられるのは**この連絡先欄のみ**。未設定なら `user_contact:` 欄は省略される。連絡先はコメントを壊さないようサニタイズされる（`(` `)` `\`・制御文字を除去）。RFC 9110 §10.1.5 準拠（URL/連絡先は product-version の token になり得ないため comment 内に置く）。 |
 
 ### `[[feeds]]`（feed ファイル内、全体で 1 件以上必須）
@@ -101,8 +101,12 @@ enabled = true                 # 任意。false でこの feed をスキップ�
    同じ feed を別名で二重登録すると `update` のたびに同一 URL へ 2 回リクエストが飛び、
    記事も二重保存されるため（配信サイトへの無用な負荷の予防）。
 7. `url` のスキームが `http` / `https` 以外 → エラー。
-8. `concurrency` が 1 未満、`timeout_secs` が 1 未満、`per_host_concurrency` が 2 未満、
-   `per_host_interval_ms` が 250 未満 → エラー（礼儀的レート制限の下限を割らせない）。
+8. 各数値設定が範囲外 → エラー（礼儀的レート制限の下限を割らせず、上限で誤設定を防ぐ）。
+   - `concurrency`: 1〜64（下限を割る／上限を超える）
+   - `per_host_concurrency`: 2〜16
+   - `per_host_interval_ms`: 250 以上
+   - `timeout_secs`: 1〜300
+   - `max_items`: 1〜50
 
 ## 雛形生成
 

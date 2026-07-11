@@ -240,7 +240,9 @@ pub fn list_articles(
 ) -> Result<Vec<ArticleListItem>> {
     let order = if reverse { "ASC" } else { "DESC" };
     let sort_expr = sort.order_expr();
-    // LIMIT -1 means "no limit" in SQLite.
+    // LIMIT -1 means "no limit" in SQLite. The user-facing `list --limit` is
+    // clamped to a positive cap before it reaches here (see `output::list`);
+    // `0` remains an internal "all rows" convenience for other callers/tests.
     let sql_limit: i64 = if limit == 0 { -1 } else { limit as i64 };
     let read_filter: Option<i64> = read.map(|b| b as i64);
     // Pass the name set as a JSON array and match via json_each (None = all).
